@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import secrets
 import sqlite3
 import time
@@ -39,6 +40,13 @@ class HostStore:
         self.database = str(database)
         Path(self.database).parent.mkdir(parents=True, exist_ok=True) if self.database != ":memory:" else None
         self._initialize()
+        if self.database != ":memory:":
+            # The database contains device public keys and hashed bearer tokens.
+            # Restrict the main database file to the owning OS account where supported.
+            try:
+                os.chmod(self.database, 0o600)
+            except OSError:
+                pass
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.database, timeout=10, isolation_level=None)
@@ -190,12 +198,25 @@ class HostStore:
                 db.rollback()
                 raise PairingError("Device proof-of-possession failed.") from exc
 
+            existing = db.execute(
+                "SELECT revoked_at FROM devices WHERE device_id=?", (row["device_id"],)
+            ).fetchone()
+            if existing is not None and existing["revoked_at"] is None:
+                db.rollback()
+                raise PairingError("This device ID is already paired. Revoke it before pairing again.")
             token = secrets.token_urlsafe(32)
             scopes = "host:read,chat:propose,tasks:read,tasks:propose,approvals:read"
             db.execute(
-                """INSERT OR REPLACE INTO devices
+                """INSERT INTO devices
                    (device_id,device_name,public_key_pem,token_hash,scopes,created_at,revoked_at)
-                   VALUES(?,?,?,?,?,?,NULL)""",
+                   VALUES(?,?,?,?,?,?,NULL)
+                   ON CONFLICT(device_id) DO UPDATE SET
+                     device_name=excluded.device_name,
+                     public_key_pem=excluded.public_key_pem,
+                     token_hash=excluded.token_hash,
+                     scopes=excluded.scopes,
+                     created_at=excluded.created_at,
+                     revoked_at=NULL""",
                 (row["device_id"], row["device_name"], row["public_key_pem"],
                  _sha256(token), scopes, int(time.time())),
             )
