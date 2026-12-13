@@ -32,7 +32,9 @@ import kotlinx.coroutines.withContext
     val model: String = "gemini-3.5-flash-lite",
     val hasKey: Boolean = false,
     val historyClearing: Boolean = false,
-    val pendingAppChoices: List<AppLaunchCandidate> = emptyList()
+    val pendingAppChoices: List<AppLaunchCandidate> = emptyList(),
+    val providerTestBusy: Boolean = false,
+    val providerTestResult: String? = null
 )
 
 class ChatViewModel(app: Application) : AndroidViewModel(app) {
@@ -78,6 +80,32 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         if (key.isNotBlank()) vault.save(getApplication(), "provider_key", key.trim())
         prefs.edit().putString("provider", provider).putString("model", model.trim()).apply()
         _state.value = _state.value.copy(provider = provider, model = model.trim(), hasKey = vault.read(getApplication(), "provider_key") != null, error = null)
+    }
+
+    fun testGeminiConnection(model: String, enteredKey: String) {
+        if (_state.value.providerTestBusy) return
+        val candidateKey = enteredKey.trim().ifBlank {
+            vault.read(getApplication(), "provider_key").orEmpty()
+        }
+        _state.value = _state.value.copy(providerTestBusy = true, providerTestResult = null)
+        viewModelScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    repository.testGeminiConnection(model.trim(), candidateKey)
+                }
+                _state.value = _state.value.copy(
+                    providerTestBusy = false,
+                    providerTestResult = "Connection successful. $model generated a response."
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(
+                    providerTestBusy = false,
+                    providerTestResult = e.message ?: "Gemini connection test failed."
+                )
+            }
+        }
     }
 
     fun clearKey() {
