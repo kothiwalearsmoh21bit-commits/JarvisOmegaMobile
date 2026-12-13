@@ -29,7 +29,7 @@ object SkillStepParser {
                     require(seconds != null && seconds in 1..86400) { "Step ${index + 1}: timer must be 1–86,400 seconds." }
                     SkillStep(SkillAction.SET_TIMER, seconds.toString())
                 }
-                else -> error("Step ${index + 1}: unsupported action '$actionName'.")
+                else -> throw IllegalArgumentException("Step ${index + 1}: unsupported action '$actionName'.")
             }
         }
     }
