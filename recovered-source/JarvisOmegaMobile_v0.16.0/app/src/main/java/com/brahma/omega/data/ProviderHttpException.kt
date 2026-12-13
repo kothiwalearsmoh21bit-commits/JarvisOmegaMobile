@@ -77,7 +77,7 @@ internal class ProviderHttpException private constructor(
         }
 
         private fun extractJsonStringField(source: String, field: String): String? {
-            val pattern = Regex("\\\"" + Regex.escape(field) + "\\\"\\\\s*:\\s*\\\"((?:\\\\\\\\.|[^\\\"\\\\\\\\])*)\\\"")
+            val pattern = Regex("\"" + Regex.escape(field) + "\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"")
             val encoded = pattern.find(source)?.groupValues?.get(1) ?: return null
             val result = StringBuilder()
             var index = 0
