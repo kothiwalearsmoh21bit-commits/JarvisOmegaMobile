@@ -79,7 +79,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         require(model.isNotBlank() && model.length <= 160) { "Enter a valid model ID." }
         if (key.isNotBlank()) vault.save(getApplication(), "provider_key", key.trim())
         prefs.edit().putString("provider", provider).putString("model", model.trim()).apply()
-        _state.value = _state.value.copy(provider = provider, model = model.trim(), hasKey = vault.read(getApplication(), "provider_key") != null, error = null)
+        _state.value = _state.value.copy(provider = provider, model = model.trim(), hasKey = vault.read(getApplication(), "provider_key") != null, error = null, providerTestResult = null)
     }
 
     fun testGeminiConnection(model: String, enteredKey: String) {
@@ -90,7 +90,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         _state.value = _state.value.copy(providerTestBusy = true, providerTestResult = null)
         viewModelScope.launch {
             try {
-                val result = withContext(Dispatchers.IO) {
+                withContext(Dispatchers.IO) {
                     repository.testGeminiConnection(model.trim(), candidateKey)
                 }
                 _state.value = _state.value.copy(
