@@ -1,7 +1,5 @@
 package com.brahma.omega.data
 
-import org.json.JSONObject
-
 internal enum class ProviderFailureKind {
     INVALID_REQUEST,
     AUTHENTICATION,
@@ -26,10 +24,11 @@ internal class ProviderHttpException private constructor(
         private const val MAX_ERROR_CHARS = 1000
 
         fun from(provider: String, httpStatus: Int, body: String, requestId: String?): ProviderHttpException {
-            val error = runCatching { JSONObject(body).optJSONObject("error") }.getOrNull()
-            val status = error?.optString("status")?.takeIf { it.isNotBlank() && it != "null" }?.take(80)
-            val detail = error?.optString("message")?.takeIf { it.isNotBlank() && it != "null" }
-                ?.let(::redact)?.take(MAX_DETAIL_CHARS)
+            val errorObject = extractErrorObject(body)
+            val status = errorObject?.let { extractJsonStringField(it, "status") }
+                ?.takeIf { it.isNotBlank() && it != "null" }?.take(80)
+            val detail = errorObject?.let { extractJsonStringField(it, "message") }
+                ?.takeIf { it.isNotBlank() && it != "null" }?.let(::redact)?.take(MAX_DETAIL_CHARS)
             return ProviderHttpException(
                 provider = provider.take(40),
                 httpStatus = httpStatus,
@@ -48,6 +47,66 @@ internal class ProviderHttpException private constructor(
             408, 425, in 500..599 -> ProviderFailureKind.PROVIDER_UNAVAILABLE
             429 -> ProviderFailureKind.QUOTA_OR_RATE_LIMIT
             else -> ProviderFailureKind.OTHER_HTTP_ERROR
+        }
+
+
+        private fun extractErrorObject(source: String): String? {
+            val marker = Regex("\\\"error\\\"\\s*:\\s*\\{").find(source) ?: return null
+            val start = marker.range.last + 1
+            var depth = 1
+            var inString = false
+            var escaped = false
+            for (index in start until source.length) {
+                val char = source[index]
+                if (inString) {
+                    if (escaped) escaped = false
+                    else if (char == '\\\\') escaped = true
+                    else if (char == '\\"') inString = false
+                } else {
+                    when (char) {
+                        '\\"' -> inString = true
+                        '{' -> depth++
+                        '}' -> {
+                            depth--
+                            if (depth == 0) return source.substring(start, index + 1)
+                        }
+                    }
+                }
+            }
+            return null
+        }
+
+        private fun extractJsonStringField(source: String, field: String): String? {
+            val pattern = Regex("\\\"" + Regex.escape(field) + "\\\"\\\\s*:\\s*\\\"((?:\\\\\\\\.|[^\\\"\\\\\\\\])*)\\\"")
+            val encoded = pattern.find(source)?.groupValues?.get(1) ?: return null
+            val result = StringBuilder()
+            var index = 0
+            while (index < encoded.length) {
+                val char = encoded[index++]
+                if (char != '\\\\') {
+                    result.append(char)
+                    continue
+                }
+                if (index >= encoded.length) return null
+                when (val escaped = encoded[index++]) {
+                    '\\"' -> result.append('\\"')
+                    '\\\\' -> result.append('\\\\')
+                    '/' -> result.append('/')
+                    'b' -> result.append('\\b')
+                    'f' -> result.append('\\u000c')
+                    'n' -> result.append('\\n')
+                    'r' -> result.append('\\r')
+                    't' -> result.append('\\t')
+                    'u' -> {
+                        if (index + 4 > encoded.length) return null
+                        val code = encoded.substring(index, index + 4).toIntOrNull(16) ?: return null
+                        result.append(code.toChar())
+                        index += 4
+                    }
+                    else -> return null
+                }
+            }
+            return result.toString()
         }
 
         private fun redact(value: String): String {
