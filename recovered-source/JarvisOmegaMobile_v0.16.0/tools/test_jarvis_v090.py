@@ -34,9 +34,12 @@ class JarvisV090Tests(unittest.TestCase):
 
     def test_encrypted_archive_remains_authoritative(self):
         source = self.read("app/src/main/java/com/brahma/omega/evolution/EncryptedAgentHarnessStore.kt")
-        self.assertIn("Best-effort inspectable workspace mirror", source)
-        self.assertIn("AgentBrainWorkspace(appContext).mirror(normalized)", source)
+        save_body = source.split("@Synchronized fun save(snapshot: AgentHarnessSnapshot)", 1)[1]
+        save_body = save_body.split("@Synchronized fun verifyWorkspaceMirror()", 1)[0]
+        self.assertIn("encrypted SharedPreferences archive", save_body)
+        self.assertNotIn("AgentBrainWorkspace(appContext).mirror(", save_body)
         self.assertIn("verifyWorkspaceMirror()", source)
+        self.assertIn("AgentBrainWorkspace(appContext).verifyManifest()", source)
 
     def test_workspace_has_explicit_bounds(self):
         source = self.read("app/src/main/java/com/brahma/omega/evolution/AgentBrainWorkspace.kt")
