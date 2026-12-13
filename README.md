@@ -14,6 +14,9 @@ The original encoded archive remains under `.source/` and is checksum-verified. 
 
 - [v0.16 source architecture and security audit](recovered-source/JarvisOmegaMobile_v0.16.0/docs/ARCHITECTURE_SECURITY_AUDIT_v0.16.md)
 - [Secure mobile-to-host pairing protocol (design only)](recovered-source/JarvisOmegaMobile_v0.16.0/docs/SECURE_HOST_PAIRING_PROTOCOL.md)
+- [Augma Imaginarium research and JARVIS product gap analysis](recovered-source/JarvisOmegaMobile_v0.16.0/docs/AUGMA_RESEARCH_AND_GAP_ANALYSIS.md)
+- [v0.17+ engineering roadmap](recovered-source/JarvisOmegaMobile_v0.16.0/docs/ROADMAP_V0.17_PLUS.md)
+- [Workspace storage hardening and legacy-data preservation](recovered-source/JarvisOmegaMobile_v0.16.0/docs/WORKSPACE_STORAGE_HARDENING.md)
 
 The pairing protocol is a future implementation contract, not a feature available in the current APK.
 
