@@ -10,6 +10,13 @@ The recoverable v0.16.0 source tree is available at:
 
 The original encoded archive remains under `.source/` and is checksum-verified. The recovered tree is being reviewed independently before it becomes the canonical source root.
 
+## Engineering review
+
+- [v0.16 source architecture and security audit](recovered-source/JarvisOmegaMobile_v0.16.0/docs/ARCHITECTURE_SECURITY_AUDIT_v0.16.md)
+- [Secure mobile-to-host pairing protocol (design only)](recovered-source/JarvisOmegaMobile_v0.16.0/docs/SECURE_HOST_PAIRING_PROTOCOL.md)
+
+The pairing protocol is a future implementation contract, not a feature available in the current APK.
+
 ## Build
 
 Requirements: JDK 17, Android SDK platform 35, Android build tools 35.0.0, and Gradle 8.9.
