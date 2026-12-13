@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import base64
+import hashlib
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -69,6 +71,27 @@ class PairingTests(unittest.TestCase):
         self.store.complete_pairing(challenge["challenge_id"], base64.b64encode(signature).decode())
         self.store.revoke_device("realme-xt")
         self.assertEqual(self.store.active_devices(), [])
+
+    def test_active_device_id_cannot_be_silently_replaced(self):
+        challenge = self._challenge()
+        self.store.approve_pairing(challenge["challenge_id"])
+        signature = self.private_key.sign(challenge["payload"].encode(), ec.ECDSA(hashes.SHA256()))
+        self.store.complete_pairing(challenge["challenge_id"], base64.b64encode(signature).decode())
+        second = self._challenge()
+        self.store.approve_pairing(second["challenge_id"])
+        signature2 = self.private_key.sign(second["payload"].encode(), ec.ECDSA(hashes.SHA256()))
+        with self.assertRaisesRegex(PairingError, "already paired"):
+            self.store.complete_pairing(second["challenge_id"], base64.b64encode(signature2).decode())
+
+    def test_bearer_token_is_stored_only_as_hash(self):
+        challenge = self._challenge()
+        self.store.approve_pairing(challenge["challenge_id"])
+        signature = self.private_key.sign(challenge["payload"].encode(), ec.ECDSA(hashes.SHA256()))
+        result = self.store.complete_pairing(challenge["challenge_id"], base64.b64encode(signature).decode())
+        with sqlite3.connect(self.store.database) as db:
+            stored = db.execute("SELECT token_hash FROM devices WHERE device_id='realme-xt'").fetchone()[0]
+        self.assertEqual(stored, hashlib.sha256(result["access_token"].encode()).hexdigest())
+        self.assertNotEqual(stored, result["access_token"])
 
     def test_non_p256_public_keys_are_rejected(self):
         bad = ec.generate_private_key(ec.SECP384R1()).public_key().public_bytes(
