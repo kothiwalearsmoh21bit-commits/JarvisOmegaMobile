@@ -1,0 +1,59 @@
+name: JARVIS Omega source integrity audit
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".source/**"
+      - ".github/workflows/source-audit.yml"
+  push:
+    branches: [main]
+    paths:
+      - ".source/**"
+      - ".github/workflows/source-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  recover-and-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify encoded source parts and reconstruct archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f .source/SHA256SUMS
+          test "$(find .source -maxdepth 1 -type f -name 'part-*.b64' | wc -l)" -eq 12
+          sha256sum --check .source/SHA256SUMS
+          cat .source/part-*.b64 | base64 --decode > "$RUNNER_TEMP/jarvis-source.tar.xz"
+          xz --test "$RUNNER_TEMP/jarvis-source.tar.xz"
+          mkdir -p "$RUNNER_TEMP/jarvis-source"
+          tar -tJf "$RUNNER_TEMP/jarvis-source.tar.xz" > "$RUNNER_TEMP/archive-list.txt"
+          if grep -E '(^/|(^|/)\.\.(\/|$))' "$RUNNER_TEMP/archive-list.txt"; then
+            echo "Unsafe archive path detected" >&2
+            exit 1
+          fi
+          tar -xJf "$RUNNER_TEMP/jarvis-source.tar.xz" -C "$RUNNER_TEMP/jarvis-source"
+          echo "Archive SHA256:"
+          sha256sum "$RUNNER_TEMP/jarvis-source.tar.xz"
+          echo "Top-level inventory:"
+          find "$RUNNER_TEMP/jarvis-source" -maxdepth 4 -type f -printf '%P\n' | sort | head -n 500
+          echo "Build markers:"
+          find "$RUNNER_TEMP/jarvis-source" -type f \( -name 'settings.gradle' -o -name 'settings.gradle.kts' -o -name 'build.gradle' -o -name 'build.gradle.kts' -o -name 'AndroidManifest.xml' \) -print
+          echo "Source file counts:"
+          find "$RUNNER_TEMP/jarvis-source" -type f \( -name '*.kt' -o -name '*.java' -o -name '*.xml' -o -name '*.gradle' -o -name '*.kts' \) | wc -l
+          echo "PROJECT_DIR=$RUNNER_TEMP/jarvis-source" >> "$GITHUB_ENV"
+
+      - name: Upload recovered source for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-omega-recovered-source-audit
+          path: ${{ runner.temp }}/jarvis-source/
+          if-no-files-found: error
+          retention-days: 14
+          include-hidden-files: true
