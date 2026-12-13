@@ -51,7 +51,7 @@ internal class ProviderHttpException private constructor(
 
 
         private fun extractErrorObject(source: String): String? {
-            val marker = Regex("\\\"error\\\"\\s*:\\s*\\{").find(source) ?: return null
+            val marker = Regex("\"error\"\\s*:\\s*\\{").find(source) ?: return null
             val start = marker.range.last + 1
             var depth = 1
             var inString = false
@@ -60,11 +60,11 @@ internal class ProviderHttpException private constructor(
                 val char = source[index]
                 if (inString) {
                     if (escaped) escaped = false
-                    else if (char == '\\\\') escaped = true
-                    else if (char == '\\"') inString = false
+                    else if (char == '\\') escaped = true
+                    else if (char == '"') inString = false
                 } else {
                     when (char) {
-                        '\\"' -> inString = true
+                        '"' -> inString = true
                         '{' -> depth++
                         '}' -> {
                             depth--
@@ -83,20 +83,20 @@ internal class ProviderHttpException private constructor(
             var index = 0
             while (index < encoded.length) {
                 val char = encoded[index++]
-                if (char != '\\\\') {
+                if (char != '\\') {
                     result.append(char)
                     continue
                 }
                 if (index >= encoded.length) return null
-                when (val escaped = encoded[index++]) {
-                    '\\"' -> result.append('\\"')
-                    '\\\\' -> result.append('\\\\')
+                when (encoded[index++]) {
+                    '"' -> result.append('"')
+                    '\\' -> result.append('\\')
                     '/' -> result.append('/')
-                    'b' -> result.append('\\b')
-                    'f' -> result.append('\\u000c')
-                    'n' -> result.append('\\n')
-                    'r' -> result.append('\\r')
-                    't' -> result.append('\\t')
+                    'b' -> result.append('\b')
+                    'f' -> result.append('\u000c')
+                    'n' -> result.append('\n')
+                    'r' -> result.append('\r')
+                    't' -> result.append('\t')
                     'u' -> {
                         if (index + 4 > encoded.length) return null
                         val code = encoded.substring(index, index + 4).toIntOrNull(16) ?: return null
