@@ -1,0 +1,62 @@
+name: Recover JARVIS source for audit
+
+on:
+  push:
+    branches:
+      - audit/ai-landscape-and-source-recovery
+    paths:
+      - ".github/workflows/source-recovery-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recover-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify archive parts and recover source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f .source/SHA256SUMS
+          test "$(find .source -maxdepth 1 -type f -name 'part-*.b64' | wc -l)" -eq 12
+          sha256sum --check .source/SHA256SUMS
+          cat .source/part-*.b64 | base64 --decode > "$RUNNER_TEMP/jarvis-source.tar.xz"
+          xz --test "$RUNNER_TEMP/jarvis-source.tar.xz"
+          mkdir -p "$RUNNER_TEMP/jarvis-src"
+          tar -xJf "$RUNNER_TEMP/jarvis-source.tar.xz" -C "$RUNNER_TEMP/jarvis-src"
+          PROJECT="$RUNNER_TEMP/jarvis-src/JarvisOmegaMobile_v0.16.0"
+          test -d "$PROJECT"
+          test -f "$PROJECT/app/build.gradle.kts"
+          test -f "$PROJECT/settings.gradle.kts"
+          {
+            echo "JARVIS OMEGA SOURCE RECOVERY AUDIT"
+            echo "Commit: $GITHUB_SHA"
+            echo
+            echo "FILE INVENTORY"
+            find "$RUNNER_TEMP/jarvis-src" -type f -printf '%P\n' | sort
+            echo
+            echo "ANDROID PROJECT MARKERS"
+            find "$PROJECT" -type f \( -name 'AndroidManifest.xml' -o -name 'build.gradle' -o -name 'build.gradle.kts' -o -name 'settings.gradle' -o -name 'settings.gradle.kts' -o -name 'gradle-wrapper.properties' \) -printf '%P\n' | sort
+            echo
+            echo "GEMINI AND PROVIDER REFERENCES"
+            grep -RInE 'gemini-[0-9]|gemini-flash|generateContent|sendGemini|OpenRouter|ChatRepository' "$PROJECT/app/src" || true
+          } > "$RUNNER_TEMP/source-audit-index.txt"
+          cp "$RUNNER_TEMP/source-audit-index.txt" "$RUNNER_TEMP/jarvis-src/SOURCE_AUDIT_INDEX.txt"
+          echo "Recovered source files: $(find "$RUNNER_TEMP/jarvis-src" -type f | wc -l)"
+          echo "Project directory: $PROJECT"
+
+      - name: Upload recovered source and audit index
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-omega-source-recovery-audit
+          path: |
+            ${{ runner.temp }}/jarvis-src/
+            ${{ runner.temp }}/source-audit-index.txt
+          if-no-files-found: error
+          retention-days: 14
