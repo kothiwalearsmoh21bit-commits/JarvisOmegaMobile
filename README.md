@@ -17,8 +17,9 @@ The original encoded archive remains under `.source/` and is checksum-verified. 
 - [Augma Imaginarium research and JARVIS product gap analysis](recovered-source/JarvisOmegaMobile_v0.16.0/docs/AUGMA_RESEARCH_AND_GAP_ANALYSIS.md)
 - [v0.17+ engineering roadmap](recovered-source/JarvisOmegaMobile_v0.16.0/docs/ROADMAP_V0.17_PLUS.md)
 - [Workspace storage hardening and legacy-data preservation](recovered-source/JarvisOmegaMobile_v0.16.0/docs/WORKSPACE_STORAGE_HARDENING.md)
+- [Trusted-host pairing service (v0.18 development foundation)](host/README.md)
 
-The pairing protocol is a future implementation contract, not a feature available in the current APK.
+The pairing protocol is being implemented in stages. The new `host/` module contains an initial host-side pairing API, one-time code handling, owner approval, P-256 proof-of-possession, device registry and revocation CLI. The Android pairing client, TLS certificate pinning, authenticated request signing and host-routed chat are not yet implemented; the current APK cannot pair with this host service.
 
 ## Build
 
