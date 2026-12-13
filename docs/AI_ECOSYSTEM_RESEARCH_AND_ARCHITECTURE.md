@@ -148,3 +148,72 @@ A capability is not considered implemented merely because a class, screen, promp
 ## Evidence limitation
 
 This document is an ecosystem and architecture synthesis based on public project documentation and the current JARVIS Ω Mobile APK/repository evidence. It does not claim that JARVIS already implements the proposed architecture, nor that every surveyed project has been exhaustively audited at source level. The encoded Android source archive must be recovered and inspected before code-level changes are proposed.
+
+
+## Additional frontier-agent and protocol survey
+
+The landscape is broader than open-source personal agents. The following proprietary/provider SDKs and open protocols provide useful design patterns, but JARVIS must retain a provider-neutral core.
+
+| System | Distinctive capabilities | JARVIS use |
+|---|---|---|
+| OpenAI Agents SDK | Agent loop, tools, handoffs, guardrails, sessions, MCP, sandbox agents, human review and tracing | Reference for small agent primitives, policy guardrails and run tracing |
+| Anthropic Claude Agent SDK | Claude Code harness exposed as a library; built-in file/shell/browser tools, hooks, permissions, sessions, subagents and MCP | Reference for hooks, permission modes and tool/session boundaries; do not couple JARVIS to Claude |
+| Google ADK / Gemini CLI | LLM agents plus deterministic sequential/parallel/loop workflow agents; callbacks, evaluation, extensions, MCP, hooks, skills and policy engine | Reference for deterministic workflow agents and lifecycle hooks around model/tool calls |
+| CrewAI | Flow-first stateful process control, with crews of role-specialized agents for complex subtasks; checkpointing and human triggers | Use explicit flows to control when agent collaboration is justified |
+| Claude / GPT / Gemini hosted agent products | Managed execution and hosted sandboxes can reduce deployment burden | Optional remote execution only after data, cost, identity and policy review |
+| Deep Agents / agent harnesses | Planning, subagents, filesystem tools and context management on top of orchestration runtimes | Reference for mission decomposition and context management |
+
+### Protocol and memory standards
+
+- **MCP** is a standardized host/client/server protocol for tools, resources and prompts. Its specification explicitly calls for user consent, clear tool visibility and a human ability to deny tool invocations. JARVIS should use MCP as an adapter protocol, never as its authorization system.
+- **A2A** standardizes discovery and task collaboration between independent agents using agent cards, messages, tasks, artifacts, streaming and asynchronous status. JARVIS should add A2A only at a controlled inter-agent boundary with authenticated identities and least-privilege task scopes.
+- **Mem0** demonstrates layered conversation/session/user memory, extraction and retrieval, entity linking, temporal signals and hybrid retrieval. JARVIS should implement a self-hosted equivalent only after evaluating memory quality, data provenance and deletion semantics.
+- **Graphiti / temporal knowledge graphs** preserve when facts became valid and the episodes that produced them. This is a strong reference for JARVIS's long-lived project and evolving-world knowledge, provided every fact retains provenance and correction history.
+- **Gemini CLI extensions** package MCP servers, context, commands, hooks, subagents and skills. Its hooks can validate or block tool arguments and record interactions. JARVIS should adopt lifecycle interception as a policy enforcement pattern.
+
+## Model families and routing philosophy
+
+The model market changes too quickly for a fixed "best model" list to be a durable architecture. JARVIS should qualify model families through a model registry and repeatable task evaluations.
+
+Families to keep provider adapters for, when desired and permitted:
+- Hosted frontier reasoning/coding: OpenAI GPT, Anthropic Claude, Google Gemini, xAI Grok, DeepSeek, Moonshot Kimi, Alibaba Qwen, Z.ai GLM and Mistral.
+- Open-weight/local families: Qwen, Gemma, Llama, Mistral, DeepSeek, Phi and gpt-oss.
+- Specialized models: speech recognition, text-to-speech, embeddings, rerankers, vision, image generation and real-time audio/video.
+
+No family should be hard-wired as JARVIS identity. The chosen model is a replaceable reasoning engine; identity, memory, tools, permissions, mission state and user authority belong to JARVIS.
+
+For every candidate model, run a fixed evaluation suite covering:
+1. General instruction following and truthfulness.
+2. Multi-step planning and recovery after tool failure.
+3. Tool-call schema accuracy and refusal behavior.
+4. Code generation, tests and patch quality.
+5. Research synthesis with source attribution and uncertainty.
+6. Memory extraction, conflict resolution and temporal recall.
+7. Multimodal tasks required by the product.
+8. Latency, memory footprint, context use and cost.
+9. Prompt-injection resistance and policy compliance.
+10. Local deployment feasibility and license/terms.
+
+## Architecture decision records proposed by this survey
+
+- **ADR-AI-01 — Model/provider independence:** accepted in principle. Use provider adapters and a versioned model catalog.
+- **ADR-AI-02 — Durable mission runtime:** proposed. Implement resumable, checkpointed mission state transitions in the existing Python core before choosing a framework dependency.
+- **ADR-AI-03 — Skills as governed procedural memory:** proposed. Portable SKILL.md plus a machine-readable manifest, permissions, tests, signature/hash, version, owner approval and rollback.
+- **ADR-AI-04 — Memory provenance:** proposed. Every derived memory points to source episodes, extraction model/version, confidence, time interval, scope and correction/deletion state.
+- **ADR-AI-05 — Protocol boundary:** proposed. MCP for tool/resource adapters; A2A for explicitly authorized agent-to-agent tasks; neither protocol grants permission by itself.
+- **ADR-AI-06 — Execution sandbox:** proposed. Separate untrusted code/browser/file execution from the privileged host, with scoped workspace mounts, network policy, resource limits and snapshots.
+- **ADR-AI-07 — Minimal agent count:** accepted as a design principle. Prefer one orchestrator and deterministic subroutines; spawn specialist agents only for genuinely parallel, bounded work.
+
+## Further primary references
+
+- OpenAI Agents SDK: https://openai.github.io/openai-agents-python/
+- OpenAI agent orchestration: https://developers.openai.com/tracks/building-agents
+- Anthropic Claude Agent SDK overview: https://code.claude.com/docs/en/agent-sdk/overview
+- Google Agent Development Kit: https://github.com/google/adk-docs
+- Gemini CLI extensions: https://github.com/google-gemini/gemini-cli/blob/main/docs/extensions/index.md
+- Gemini CLI hooks: https://github.com/google-gemini/gemini-cli/blob/main/docs/hooks/index.md
+- CrewAI: https://github.com/crewAIInc/crewAI
+- Mem0: https://github.com/mem0ai/mem0
+- Graphiti: https://github.com/getzep/graphiti
+- MCP specification: https://github.com/modelcontextprotocol/modelcontextprotocol/tree/main/docs/specification
+- A2A specification: https://github.com/a2aproject/A2A/blob/main/docs/specification.md
