@@ -65,9 +65,10 @@ class EncryptedAgentHarnessStore(context: Context) {
         check(prefs.edit().putString(STORAGE_KEY, Base64.encodeToString(packed, Base64.NO_WRAP)).commit()) {
             "Could not persist encrypted agent harness archive."
         }
-        // Best-effort inspectable workspace mirror. Never replace or weaken the encrypted source of truth.
-        // A mirror failure is surfaced by verifyWorkspaceMirror(); it does not roll back a committed archive.
-        runCatching { AgentBrainWorkspace(appContext).mirror(normalized) }
+        // Do not create plaintext workspace mirrors. The encrypted SharedPreferences archive above
+        // remains the sole source of truth. Any legacy files under filesDir/jarvis/agent_brain are
+        // deliberately left untouched so this security hardening cannot silently destroy user data.
+        // verifyWorkspaceMirror() remains read-only for owners/tools inspecting a legacy installation.
     }
 
 
