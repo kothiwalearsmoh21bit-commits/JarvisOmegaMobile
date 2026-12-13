@@ -1,0 +1,17 @@
+JARVIS Ω MOBILE v0.16.0 — LOCAL VERIFICATION
+============================================
+Python source-contract regression suite: 107/107 PASS.
+AndroidManifest XML parse: PASS.
+ZIP integrity: pending packaging verification.
+Android Gradle/Kotlin compilation: NOT RUN locally (Android SDK/Gradle unavailable).
+GitHub Actions CI: configured, NOT RUN from this environment.
+Realme XT installation/runtime tests: NOT RUN.
+Gemini/OpenRouter live provider integration: NOT RUN.
+
+Coverage:
+- v0.9–v0.15 cumulative source-contract regressions
+- v0.16 release identity, manifest, CI permissions, CI triggers, test/build tasks and artifact contract
+- encrypted storage, authorization, bounded media handling, explicit provider consent and foreground-only capture
+
+PASS counts refer to Python source-contract tests only. They do not establish Android compilation,
+Android runtime correctness, successful remote CI, provider connectivity or device compatibility.

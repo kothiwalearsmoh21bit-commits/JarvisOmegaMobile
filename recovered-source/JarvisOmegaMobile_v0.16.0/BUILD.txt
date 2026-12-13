@@ -1,0 +1,24 @@
+JARVIS Ω MOBILE v0.16.0 — BUILD CONFIGURATION
+============================================
+applicationId/namespace: com.brahma.omega
+versionCode: 17
+versionName: 0.16.0
+minSdk: 30 (Android 11)
+targetSdk: 35
+compileSdk: 35
+Java/Kotlin target: 17
+Android Gradle Plugin: 8.7.3
+Kotlin: 2.0.21
+Gradle CI version: 8.9
+
+Local build on a host with Android SDK + Gradle:
+  python -m unittest discover -s tools -p 'test_*.py' -v
+  gradle testDebugUnitTest
+  gradle assembleDebug
+
+Expected debug APK:
+  app/build/outputs/apk/debug/app-debug.apk
+
+No APK was built in this environment. Android SDK and Gradle are unavailable here.
+The GitHub Actions workflow is configured but has not yet run; it does not constitute
+proof of compilation until a successful workflow artifact is produced.

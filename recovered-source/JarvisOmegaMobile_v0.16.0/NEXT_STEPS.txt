@@ -1,0 +1,10 @@
+NEXT ENGINEERING GATES
+======================
+1. Push this source to the main branch or manually dispatch GitHub Actions.
+2. Inspect the remote CI result; fix any Kotlin/Gradle failures before distributing an APK.
+3. Install the generated debug APK on the Realme XT (Android 11) and test voice, camera,
+   image picker, provider consent, cancellation, encrypted history and app lifecycle.
+4. Only after device verification, add Android instrumentation tests for permission,
+   camera lifecycle, attachment cleanup and stop/cancel behavior.
+5. Treat MediaProjection screen capture and genuine low-latency full-duplex voice as
+   independent future features requiring explicit consent and documented API support.

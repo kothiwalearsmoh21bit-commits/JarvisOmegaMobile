@@ -1,0 +1,76 @@
+JARVIS Ω EVOLUTION ENGINE — v0.7.0 IMPLEMENTATION CONTRACT
+
+A. BEHAVIOUR SELF-IMPROVEMENT LOOP
+1. Owner enters a behaviour change request and explicit success criteria.
+2. Owner supplies 1–5 fixed test prompts. The test prompts are not included in the candidate-generation request, so the optimizer cannot directly rewrite or tune against the held-out prompts.
+3. Configured AI provider drafts a replacement editable behaviour-instruction profile. It does not generate executable code or modify model weights.
+4. A deterministic policy gate rejects common attempts to weaken protected authority, confirmation, privacy or security rules. This is a defence-in-depth filter, not a proof that all unsafe wording is detected.
+5. Owner may edit the candidate. Editing invalidates all previous test results.
+6. The app runs the same fixed test prompts against the current active profile and the candidate profile using the same provider/model and temperature 0.0. Results are stored encrypted.
+7. An independent model-evaluator prompt produces advisory critique. Its output is untrusted and is not treated as proof or approval.
+8. Owner inspects every baseline/candidate output and manually marks every test PASS. Any FAIL or unreviewed test blocks activation.
+9. A separate explicit owner action activates a new version. Previous versions are retained (maximum 20) and can be rolled back.
+10. Every run of the optimizer is cancellable from the Evolution Lab.
+
+PROTECTED LAYER
+- Immutable base system instruction is code-owned and prepended to both Gemini and OpenRouter system instructions.
+- Editable behaviour preferences are explicitly lower priority than the immutable rules.
+- The optimizer cannot edit its fixed test prompts, the evaluator criteria, permission code, owner-approval code, action allowlists or system safety layer.
+- Chat history is not silently rewritten by behaviour optimization.
+
+COST / DATA
+- Candidate generation uses one provider call.
+- Evaluation uses two calls per test (baseline and candidate) plus one evaluator call: 2N+2 total calls for N tests, excluding retries.
+- Provider charges, quotas, data retention and model-training policies depend on the provider selected by the owner. No evaluation runs automatically.
+- Test prompts and output pairs are encrypted at rest with Android Keystore AES-GCM. They are sent to the selected provider for evaluation when the owner starts the test run.
+
+B. DECLARATIVE SKILLS
+- Skills are owner-created declarative action lists, maximum five steps.
+- Supported actions: OPEN_APP (exact installed launcher label), OPEN_URL (complete HTTPS URL only), SET_TIMER (1–86,400 seconds; opens Android timer UI).
+- Skill proposals require research, plan generation and explicit owner plan approval.
+- Created skills start disabled. Activation is a separate owner action.
+- Every run displays the exact ordered steps and requires a fresh owner confirmation.
+- Actions are dispatched sequentially and stop on the first failure. Android accepting an intent does not prove the destination task completed.
+- No shell, scripts, arbitrary intents, reflection, downloaded code, dynamic code loading, permission changes or privilege escalation.
+- v1 encrypted skill records migrate from the former `appLabel` field to v2 `argument` while preserving existing OPEN_APP skills.
+
+C. CORE CAPABILITY EVOLUTION
+- CORE_CAPABILITY requests produce a researched, owner-approved implementation plan and exportable proposal.
+- Native code changes must happen in a separate source workspace with source review, isolated build/test workflow, version control, rollback and a new signed APK.
+- The installed APK never downloads or executes generated code and never self-patches. Android's package signature and normal update/install path remain authoritative.
+- No generated source code is executed inside the app. This release does not implement an on-device sandbox or automated source-code mutation.
+
+D. IMPORTANT LIMITATIONS
+- This is prompt/profile and declarative-skill evolution, not neural-weight training.
+- Model evaluation is advisory and may be wrong or inconsistent; owner review is mandatory.
+- The deterministic text filter is not a complete semantic security classifier.
+- This increment edits the assistant behaviour-instruction layer; it does not yet rewrite structured long-term memory facts or tool implementation code. Few-shot examples may be included as text inside the editable instruction profile.
+- Skill execution is limited to three fixed Android actions and does not provide general screen automation.
+- The app does not crawl or independently verify the research URLs entered for core capability proposals.
+
+
+E. VERSIONED AGENT HARNESS (v0.7.0)
+1. Artifact types: assistant system prompt, few-shot examples, tool schema, declarative workflow, memory rules, model-routing configuration, skill catalog definition and source-patch proposal.
+2. Baseline configuration is seeded into an encrypted AndroidKeyStore AES-GCM archive. Each active artifact has a version, parent-version reference and SHA-256 content digest. Archive is bounded to 80 artifacts, 30 proposals, 500 telemetry events and 100 rejected candidate digests.
+3. The change proposer receives owner goal, success criteria, current artifact/source context and the latest bounded redacted telemetry. The owner goal, current artifact and telemetry are untrusted input. The model returns a candidate; it cannot activate it.
+4. The deterministic gatekeeper checks protected artifact names, common safety-weakening patterns, JSON syntax for structured configuration, unified-diff shape for source patches, content-size limits, baseline presence, proposer latency and provider-reported cost when available.
+5. Owner sets latency and monetary cost budgets. If a monetary cap is configured and the provider does not report cost, evaluation fails closed. Gemini monetary cost is not estimated. OpenRouter cost is recorded only when its response contains a usable usage.cost field.
+6. Separate actions are required: evaluate, owner approve, activate. Activation always checks a passing evaluation and an owner-approval timestamp. Rejected candidate digests are archived to discourage repeating the exact failed candidate.
+7. Previous artifact versions remain in the bounded archive. Rollback is a separate owner-confirmed action and leaves the displaced version archived.
+8. Telemetry records prompt metadata (not raw prompt text), provider/tool calls, errors, owner cancellations/corrections, token usage, duration and provider-reported cost when present. Summaries are bounded and credential-redacted. Raw chat text is stored only in the separate encrypted chat-history store.
+9. The assistant_system_prompt artifact is appended to live chat preferences. The immutable ChatRepository system rules remain code-owned and higher priority.
+10. Tool schemas, workflow definitions, memory rules, few-shot examples and routing configuration are versioned but not yet wired to live runtime dispatch or memory/routing behaviour in v0.7.0. Their activation updates the artifact registry only.
+11. SOURCE_PATCH_PROPOSAL requires owner-supplied exact source context and produces unified-diff text. It is export-only. It is not applied, executed, committed or tested by the installed Android app. No generated code executes on the phone; isolated source/build automation and Git integration remain future work.
+12. Existing behaviour optimizer remains separate and retains its 1–5 fixed held-out prompts, baseline/candidate comparisons, advisory model critique, manual owner pass/fail review and rollback.
+
+
+F. WHITEBOX EVOLUTION (v0.8.0)
+1. The LLM/provider is treated as an opaque inference engine. The editable agent harness is the whitebox layer: versioned artifact content, rationale, baseline reference, candidate digest, readable diff, evaluation report and approval state.
+2. Artifact types map to reviewable logical paths under agent/prompts, agent/examples, agent/tools, agent/workflows, agent/memory, agent/routing and agent/skills. Source-patch proposals map only to exports/source-proposals and remain non-executable.
+3. Core permission policy, owner authority, credentials, approval policy, evaluator tests, authentication and privacy boundaries are not exposed as editable artifact paths.
+4. Evolution Lab renders the rationale, logical path, baseline version/digest, candidate SHA-256, additions/removals and bounded unified diff. Export includes the diff and candidate content for review outside the APK.
+5. Every archive save re-computes a SHA-256 previousHash/eventHash chain over the bounded retained event list. The store verifies the chain when loading and fails closed if a stored event has been modified or reordered. The bounded retained list is the chain's root; no external anchor is claimed.
+6. Hash chaining is tamper-evident for stored records, not a trusted timestamp or externally anchored append-only ledger. It does not protect against a privileged attacker replacing the entire encrypted archive and its local key material.
+7. This release does not integrate Git or write candidate files to an app-controlled source tree. Logical paths are review/export metadata, not filesystem write permissions. Native source modifications remain export-only and must use a separate version-controlled workspace, isolated build, tests, owner review and signed APK release.
+8. The LCS-based line diff is bounded to 240 lines per side and a 10,000-character display. Oversized/fragmented inputs receive an explicit full-replacement notice and SHA-256 hashes rather than an unbounded diff.
+9. The app never executes generated code, changes model weights, edits immutable safety code or self-patches the installed APK.
