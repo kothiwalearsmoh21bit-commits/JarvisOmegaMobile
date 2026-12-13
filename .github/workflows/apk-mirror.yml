@@ -40,8 +40,9 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
+          import os
           from pathlib import Path
-          p = Path("$RUNNER_TEMP/jarvis-src/JarvisOmegaMobile_v0.16.0/settings.gradle.kts")
+          p = Path(os.environ["RUNNER_TEMP"]) / "jarvis-src" / "JarvisOmegaMobile_v0.16.0" / "settings.gradle.kts"
           original = p.read_text()
           expected = 'pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }'
           replacement = '''pluginManagement {
