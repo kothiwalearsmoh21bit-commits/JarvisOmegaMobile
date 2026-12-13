@@ -51,13 +51,19 @@ internal class ProviderHttpException private constructor(
 
 
         private fun extractErrorObject(source: String): String? {
-            val marker = Regex("\"error\"\\s*:\\s*\\{").find(source) ?: return null
-            val start = marker.range.last + 1
+            val keyIndex = source.indexOf("\"error\"")
+            if (keyIndex < 0) return null
+            var index = keyIndex + 7
+            while (index < source.length && source[index].isWhitespace()) index++
+            if (index >= source.length || source[index++] != ':') return null
+            while (index < source.length && source[index].isWhitespace()) index++
+            if (index >= source.length || source[index++] != '{') return null
+            val start = index
             var depth = 1
             var inString = false
             var escaped = false
-            for (index in start until source.length) {
-                val char = source[index]
+            for (cursor in index until source.length) {
+                val char = source[cursor]
                 if (inString) {
                     if (escaped) escaped = false
                     else if (char == '\\') escaped = true
@@ -68,7 +74,7 @@ internal class ProviderHttpException private constructor(
                         '{' -> depth++
                         '}' -> {
                             depth--
-                            if (depth == 0) return source.substring(start, index + 1)
+                            if (depth == 0) return source.substring(start, cursor)
                         }
                     }
                 }
@@ -77,18 +83,25 @@ internal class ProviderHttpException private constructor(
         }
 
         private fun extractJsonStringField(source: String, field: String): String? {
-            val pattern = Regex("\"" + Regex.escape(field) + "\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"")
-            val encoded = pattern.find(source)?.groupValues?.get(1) ?: return null
+            val key = "\"" + field + "\""
+            val keyIndex = source.indexOf(key)
+            if (keyIndex < 0) return null
+            var index = keyIndex + key.length
+            while (index < source.length && source[index].isWhitespace()) index++
+            if (index >= source.length || source[index++] != ':') return null
+            while (index < source.length && source[index].isWhitespace()) index++
+            if (index >= source.length || source[index++] != '"') return null
+
             val result = StringBuilder()
-            var index = 0
-            while (index < encoded.length) {
-                val char = encoded[index++]
+            while (index < source.length) {
+                val char = source[index++]
+                if (char == '"') return result.toString()
                 if (char != '\\') {
                     result.append(char)
                     continue
                 }
-                if (index >= encoded.length) return null
-                when (encoded[index++]) {
+                if (index >= source.length) return null
+                when (source[index++]) {
                     '"' -> result.append('"')
                     '\\' -> result.append('\\')
                     '/' -> result.append('/')
@@ -98,15 +111,15 @@ internal class ProviderHttpException private constructor(
                     'r' -> result.append('\r')
                     't' -> result.append('\t')
                     'u' -> {
-                        if (index + 4 > encoded.length) return null
-                        val code = encoded.substring(index, index + 4).toIntOrNull(16) ?: return null
+                        if (index + 4 > source.length) return null
+                        val code = source.substring(index, index + 4).toIntOrNull(16) ?: return null
                         result.append(code.toChar())
                         index += 4
                     }
                     else -> return null
                 }
             }
-            return result.toString()
+            return null
         }
 
         private fun redact(value: String): String {
