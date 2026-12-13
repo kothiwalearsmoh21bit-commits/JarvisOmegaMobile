@@ -7,6 +7,12 @@ on:
     paths:
       - ".github/workflows/source-recovery-audit.yml"
       - ".source/**"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/source-recovery-audit.yml"
+      - ".source/**"
   workflow_dispatch:
 
 permissions:
