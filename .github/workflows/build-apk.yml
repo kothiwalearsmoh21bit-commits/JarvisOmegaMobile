@@ -23,12 +23,14 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Reassemble source archive
+      - name: Verify and reassemble source archive
         shell: bash
         run: |
           set -euo pipefail
           test "$(find .source -maxdepth 1 -type f -name 'part-*.b64' | wc -l)" -eq 12
+          sha256sum --check .source/SHA256SUMS
           cat .source/part-*.b64 | base64 --decode > "$RUNNER_TEMP/jarvis-source.tar.xz"
+          xz --test "$RUNNER_TEMP/jarvis-source.tar.xz"
           mkdir -p "$RUNNER_TEMP/jarvis-src"
           tar -xJf "$RUNNER_TEMP/jarvis-source.tar.xz" -C "$RUNNER_TEMP/jarvis-src"
           test -f "$RUNNER_TEMP/jarvis-src/JarvisOmegaMobile_v0.16.0/app/build.gradle.kts"
