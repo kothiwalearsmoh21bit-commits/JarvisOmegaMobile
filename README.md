@@ -35,6 +35,12 @@ gradle --no-daemon assembleDebug
 
 The repository's **JARVIS Omega Mobile APK and source validation** workflow runs these checks for recovered-source pull requests and builds a debug APK artifact. A passing Python source-contract suite alone is not proof of a working APK; Android compilation, unit tests, package validation and device testing are separate gates.
 
+### Gemini API verification
+
+The Android provider settings screen includes **Test Gemini API**. This sends a minimal, low-output-token `generateContent` request to the selected model; it does not merely list models, because a successful model-list response does not prove that the project can generate content. The test uses the entered key temporarily or the already encrypted saved key and does not save a newly entered key unless Save is pressed. A successful test confirms that the selected key/model can generate at test time; it does not guarantee future quota availability.
+
+The default model is `gemini-3.5-flash-lite`. The retired `gemini-2.5-flash` default is migrated. Gemini requests omit custom temperature because current Flash-Lite documentation says custom temperature values are unsupported/ignored. A 401 indicates a rejected key; 403 indicates project/model access or account eligibility; 404 indicates model/path availability; 429 indicates quota/rate limiting. These account-side conditions cannot be repaired by changing Android code.
+
 ## Provider setup
 
 The current mobile build supports Gemini and OpenRouter. Provider API keys are encrypted locally using Android Keystore-backed AES-GCM storage. Gemini uses the Google Generative Language API `v1beta/models/{model}:generateContent` endpoint with the `x-goog-api-key` header.
