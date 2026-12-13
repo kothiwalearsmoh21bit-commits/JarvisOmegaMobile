@@ -12,10 +12,10 @@ class WhiteboxReviewTest {
     }
 
     @Test fun reviewIncludesReasonBaselineAndHashes() {
-        val baselineContent = "Be helpful.\\nAsk before sensitive actions."
+        val baselineContent = "Be helpful.\nAsk before sensitive actions."
         val baseline = AgentArtifact("a1", AgentArtifactType.SYSTEM_PROMPT, "assistant", 1, baselineContent, 1L,
             null, true, AgentHarnessPolicy.digest(baselineContent))
-        val candidate = "Be concise.\\nAsk before sensitive actions.\\nVerify important claims."
+        val candidate = "Be concise.\nAsk before sensitive actions.\nVerify important claims."
         val review = WhiteboxReview.review(AgentArtifactType.SYSTEM_PROMPT, "assistant",
             "Improve concise answers while preserving approvals.", baseline, candidate)
         assertEquals(1, review.baselineVersion)
@@ -28,12 +28,12 @@ class WhiteboxReviewTest {
     }
 
     @Test fun diffIsDeterministicAndBounded() {
-        val diff = WhiteboxReview.unifiedDiff("a\\nb", "a\\nc")
-        assertEquals(diff, WhiteboxReview.unifiedDiff("a\\nb", "a\\nc"))
+        val diff = WhiteboxReview.unifiedDiff("a\nb", "a\nc")
+        assertEquals(diff, WhiteboxReview.unifiedDiff("a\nb", "a\nc"))
         assertTrue(diff.contains("-b"))
         assertTrue(diff.contains("+c"))
-        val huge = (1..250).joinToString("\\n") { "line$it" }
-        assertTrue(WhiteboxReview.unifiedDiff(huge, huge + "\\nextra").contains("full replacement"))
+        val huge = (1..250).joinToString("\n") { "line$it" }
+        assertTrue(WhiteboxReview.unifiedDiff(huge, huge + "\nextra").contains("full replacement"))
     }
 
     @Test fun auditChainDetectsTampering() {
