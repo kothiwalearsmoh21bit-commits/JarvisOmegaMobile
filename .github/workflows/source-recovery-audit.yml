@@ -1,0 +1,91 @@
+name: JARVIS Ω source recovery and audit bundle
+
+on:
+  push:
+    branches:
+      - audit/ai-ecosystem-source-recovery
+    paths:
+      - ".github/workflows/source-recovery-audit.yml"
+      - ".source/**"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/source-recovery-audit.yml"
+      - ".source/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jarvis-source-recovery-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  recover-and-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify encoded source parts and recover archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f .source/SHA256SUMS
+          test "$(find .source -maxdepth 1 -type f -name 'part-*.b64' | wc -l)" -eq 12
+          sha256sum --check .source/SHA256SUMS
+          cat .source/part-*.b64 | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/jarvis-source.tar.xz"
+          xz --test "$RUNNER_TEMP/jarvis-source.tar.xz"
+          mkdir -p "$RUNNER_TEMP/recovered"
+          tar -xJf "$RUNNER_TEMP/jarvis-source.tar.xz" -C "$RUNNER_TEMP/recovered"
+          find "$RUNNER_TEMP/recovered" -type f | sort > "$RUNNER_TEMP/source-tree.txt"
+          test -s "$RUNNER_TEMP/source-tree.txt"
+          echo "SOURCE_ROOT=$RUNNER_TEMP/recovered" >> "$GITHUB_ENV"
+
+      - name: Produce source inventory and build-entrypoint audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          REPORT="$RUNNER_TEMP/SOURCE_RECOVERY_AUDIT.md"
+          {
+            echo "# JARVIS Ω Mobile source recovery audit"
+            echo
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Source archive checksum verification: PASS"
+            echo "- XZ integrity verification: PASS"
+            echo "- Archive extraction: PASS"
+            echo
+            echo "## Recovered files"
+            echo "SOURCE_TREE_BEGIN"
+            cat "$RUNNER_TEMP/source-tree.txt"
+            echo "SOURCE_TREE_END"
+            echo
+            echo "## Android build entrypoints"
+            find "$SOURCE_ROOT" -type f \( -name 'settings.gradle' -o -name 'settings.gradle.kts' -o -name 'build.gradle' -o -name 'build.gradle.kts' -o -name 'gradlew' -o -name 'AndroidManifest.xml' \) -print | sort
+            echo
+            echo "## Kotlin source count"
+            find "$SOURCE_ROOT" -type f -name '*.kt' | wc -l
+            echo
+            echo "## Test source count"
+            find "$SOURCE_ROOT" -type f \( -path '*/src/test/*' -o -path '*/src/androidTest/*' \) | wc -l
+            echo
+            echo "## Gemini integration references"
+            grep -RInE 'gemini-[0-9]|gemini-flash|generateContent|generativelanguage.googleapis.com' "$SOURCE_ROOT" --include='*.kt' --include='*.java' --include='*.xml' --include='*.json' --include='*.properties' || true
+          } > "$REPORT"
+          mkdir -p "$RUNNER_TEMP/audit-bundle"
+          cp "$REPORT" "$RUNNER_TEMP/audit-bundle/"
+          cp "$RUNNER_TEMP/source-tree.txt" "$RUNNER_TEMP/audit-bundle/"
+          tar -czf "$RUNNER_TEMP/audit-bundle/recovered-source.tar.gz" -C "$SOURCE_ROOT" .
+          sha256sum "$RUNNER_TEMP/audit-bundle/recovered-source.tar.gz" > "$RUNNER_TEMP/audit-bundle/SHA256SUMS"
+          cat "$REPORT"
+
+      - name: Upload recovered source and audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-omega-source-recovery-audit
+          path: ${{ runner.temp }}/audit-bundle/
+          if-no-files-found: error
+          retention-days: 14
