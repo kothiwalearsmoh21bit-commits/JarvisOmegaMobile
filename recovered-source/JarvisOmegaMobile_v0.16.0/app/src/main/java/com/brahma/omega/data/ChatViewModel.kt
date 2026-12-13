@@ -29,13 +29,17 @@ import kotlinx.coroutines.withContext
     val busy: Boolean = false,
     val error: String? = null,
     val provider: String = "Gemini",
-    val model: String = "gemini-2.5-flash",
+    val model: String = "gemini-3.5-flash-lite",
     val hasKey: Boolean = false,
     val historyClearing: Boolean = false,
     val pendingAppChoices: List<AppLaunchCandidate> = emptyList()
 )
 
 class ChatViewModel(app: Application) : AndroidViewModel(app) {
+    private companion object {
+        const val DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+        const val LEGACY_GEMINI_MODEL = "gemini-2.5-flash"
+    }
     private val vault = KeyVault()
     private val repository = ChatRepository()
     private val historyStore = EncryptedChatHistoryStore(app)
@@ -48,18 +52,24 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     private val historyMutex = Mutex()
     private val welcomeMessage = ChatMessage("assistant", "I’m JARVIS Ω. I’m ready. I will ask before sensitive actions.")
     private val prefs = app.getSharedPreferences("brahma_preferences", 0)
+    private val savedProvider = prefs.getString("provider", "Gemini") ?: "Gemini"
+    private val savedModel = prefs.getString("model", DEFAULT_GEMINI_MODEL) ?: DEFAULT_GEMINI_MODEL
+    private val initialModel = if (savedProvider == "Gemini" && savedModel == LEGACY_GEMINI_MODEL) DEFAULT_GEMINI_MODEL else savedModel
     private var requestJob: Job? = null
     private var requestGeneration: Long = 0
     private val _state = MutableStateFlow(ChatUiState(
         messages = historyLoad.getOrNull()?.ifEmpty { listOf(welcomeMessage) } ?: listOf(welcomeMessage),
         error = historyLoad.exceptionOrNull()?.message,
-        provider = prefs.getString("provider", "Gemini") ?: "Gemini",
-        model = prefs.getString("model", "gemini-2.5-flash") ?: "gemini-2.5-flash",
+        provider = savedProvider,
+        model = initialModel,
         hasKey = vault.read(app, "provider_key") != null
     ))
     val state: StateFlow<ChatUiState> = _state
 
-    init { runCatching { harnessStore.ensureDefaults() } }
+    init {
+        if (initialModel != savedModel) prefs.edit().putString("model", initialModel).apply()
+        runCatching { harnessStore.ensureDefaults() }
+    }
 
     fun configure(provider: String, model: String, key: String) {
         stop()
