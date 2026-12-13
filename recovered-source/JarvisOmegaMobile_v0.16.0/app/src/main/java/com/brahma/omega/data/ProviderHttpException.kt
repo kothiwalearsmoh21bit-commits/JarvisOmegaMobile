@@ -145,8 +145,8 @@ internal class ProviderHttpException private constructor(
             append(when (kind) {
                 ProviderFailureKind.INVALID_REQUEST -> "The provider rejected the request format or parameters."
                 ProviderFailureKind.AUTHENTICATION -> "The API key was rejected. Check that it is valid and enabled."
-                ProviderFailureKind.PERMISSION_OR_PROJECT_ACCESS -> "The API project or key does not have permission to use this service or model."
-                ProviderFailureKind.MODEL_OR_ENDPOINT_NOT_FOUND -> "The model or endpoint was not found. Verify the model ID and project access."
+                ProviderFailureKind.PERMISSION_OR_PROJECT_ACCESS -> "Google rejected project/model access. Check that the Generative Language API is enabled, the key belongs to the intended AI Studio project, and that the project/account is eligible for this model. Listing models alone does not prove generation access."
+                ProviderFailureKind.MODEL_OR_ENDPOINT_NOT_FOUND -> "The model or endpoint was not found. Verify the exact model ID and API path. The retired gemini-2.5-flash model must be replaced with gemini-3.5-flash-lite or another currently available model."
                 ProviderFailureKind.QUOTA_OR_RATE_LIMIT -> "The provider quota or rate limit was reached."
                 ProviderFailureKind.PROVIDER_UNAVAILABLE -> "The provider is temporarily unavailable. Try again later."
                 ProviderFailureKind.OTHER_HTTP_ERROR -> "The provider returned an HTTP error."
