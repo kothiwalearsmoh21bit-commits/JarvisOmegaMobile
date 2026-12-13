@@ -1,0 +1,47 @@
+JARVIS Ω — WHITEBOX EVOLUTION CONTRACT v0.8.0
+
+DESIGN RULE
+Treat the base LLM as an opaque inference engine. Treat the agent harness and all owner-editable artifacts as transparent, versioned, reviewable state.
+
+EVERY CHANGE REVIEW MUST SHOW
+- Owner's goal and why the change is proposed.
+- Artifact type and logical path.
+- Baseline version and SHA-256, if one exists.
+- Candidate SHA-256.
+- Readable unified diff and additions/removals.
+- Deterministic evaluation checks and failures.
+- Explicit owner approval state.
+- Activation version and rollback target.
+
+EDITABLE ARTIFACT CATEGORIES
+- Prompts and examples.
+- Declarative tool schemas.
+- Declarative workflows and skills.
+- Memory rules.
+- Model routing configuration.
+
+IMMUTABLE BOUNDARIES
+- Permission gate and action authorization.
+- Owner authority and confirmation policy.
+- Credential storage and authentication.
+- Evaluator tests and protected scorecards.
+- Privacy/security base rules.
+- Installed APK package/signature and update path.
+
+AUDIT
+- Each new telemetry event includes a previous hash and event hash.
+- Retained chain entries are verified when the encrypted archive loads.
+- Redacted summaries only; do not place raw secrets or credentials in audit summaries.
+- Hash chaining is not an external timestamp authority or immutable remote ledger.
+
+EXECUTION
+- Logical artifact paths are not filesystem write permissions.
+- Candidate content is data and is never executed by the Android app.
+- Source patches are export-only.
+- Actual source modification requires a separate Git workspace, allowlisted file paths, isolated build/test environment, resource limits, reviewable diff, held-out regression tests, owner approval and rollback.
+- No weight self-training in this mobile release.
+
+LIMITATIONS
+- No Git integration or direct filesystem mutation in this version.
+- Tool/workflow/memory/routing artifacts are not yet all connected to live runtime systems.
+- Android build and device tests remain required.
