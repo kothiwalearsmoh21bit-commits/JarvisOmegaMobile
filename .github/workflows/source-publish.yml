@@ -1,0 +1,68 @@
+name: Recover JARVIS source into a review branch
+
+on:
+  pull_request:
+    paths:
+      - ".source/**"
+      - ".github/workflows/source-publish.yml"
+      - ".github/workflows/source-audit.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  publish-recovered-tree:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout base
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Verify and safely unpack source
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check .source/SHA256SUMS
+          test "$(find .source -maxdepth 1 -type f -name 'part-*.b64' | wc -l)" -eq 12
+          cat .source/part-*.b64 | base64 --decode > "$RUNNER_TEMP/jarvis-source.tar.xz"
+          xz --test "$RUNNER_TEMP/jarvis-source.tar.xz"
+          python3 - "$RUNNER_TEMP/jarvis-source.tar.xz" "$RUNNER_TEMP/recovered" <<'PY'
+          import pathlib, sys, tarfile
+          archive = pathlib.Path(sys.argv[1])
+          target = pathlib.Path(sys.argv[2])
+          target.mkdir(parents=True, exist_ok=True)
+          with tarfile.open(archive, "r:xz") as tf:
+              members = tf.getmembers()
+              for m in members:
+                  p = pathlib.PurePosixPath(m.name)
+                  if p.is_absolute() or ".." in p.parts:
+                      raise SystemExit(f"Unsafe archive member: {m.name}")
+                  if not (m.isdir() or m.isfile()):
+                      raise SystemExit(f"Unsupported archive member type: {m.name}")
+              tf.extractall(target, members=members)
+          PY
+
+      - name: Publish clean source tree to isolated branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_BRANCH: recovered/source-v0.16.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf recovered-source
+          mkdir -p recovered-source
+          cp -a "$RUNNER_TEMP/recovered/." recovered-source/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$SOURCE_BRANCH"
+          git add recovered-source
+          if git diff --cached --quiet; then
+            echo "No source changes to publish."
+            exit 0
+          fi
+          git commit -m "chore: recover JARVIS Ω v0.16.0 source tree"
+          git push --force-with-lease origin "$SOURCE_BRANCH"
