@@ -36,7 +36,7 @@ class ChatRepository {
         require(temperature in 0.0..1.0) { "Temperature must be between 0 and 1." }
         val safeSystem = buildSystemInstruction(systemInstruction)
         return when (provider) {
-            "Gemini" -> sendGemini(model.trim(), apiKey, history, prompt.trim(), safeSystem, temperature, image)
+            "Gemini" -> sendGemini(model.trim(), apiKey, history, prompt.trim(), safeSystem, image, 1200)
             "OpenRouter" -> sendOpenRouter(model.trim(), apiKey, history, prompt.trim(), safeSystem, temperature, image)
             else -> error("Unsupported AI provider.")
         }
@@ -66,7 +66,7 @@ class ChatRepository {
         }
     }
 
-    private fun sendGemini(model: String, key: String, history: List<Pair<String, String>>, prompt: String, systemInstruction: String, temperature: Double, image: ProviderImage?): ProviderResponse {
+    private fun sendGemini(model: String, key: String, history: List<Pair<String, String>>, prompt: String, systemInstruction: String, image: ProviderImage?, maxOutputTokens: Int): ProviderResponse {
         val contents = JSONArray()
         history.takeLast(MAX_HISTORY_MESSAGES).forEach { (role, text) ->
             contents.put(JSONObject().put("role", if (role == "assistant") "model" else "user")
@@ -79,7 +79,7 @@ class ChatRepository {
         contents.put(JSONObject().put("role", "user").put("parts", userParts))
         val body = JSONObject().put("contents", contents)
             .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", systemInstruction))))
-            .put("generationConfig", JSONObject().put("temperature", temperature).put("maxOutputTokens", 1200))
+            .put("generationConfig", JSONObject().put("maxOutputTokens", maxOutputTokens))
         val url = URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
         val response = request(url, body.toString(), "x-goog-api-key" to key)
         val root = JSONObject(response)
@@ -93,6 +93,16 @@ class ChatRepository {
             usage?.optInt("promptTokenCount")?.takeIf { it > 0 },
             usage?.optInt("candidatesTokenCount")?.takeIf { it > 0 },
             null
+        )
+    }
+
+    /** Performs a real, minimal GenerateContent call; a model-list request alone cannot prove generation access. */
+    fun testGeminiConnection(model: String, apiKey: String): ProviderResponse {
+        validateRequest("Gemini", model, apiKey, emptyList(), "Reply with exactly: JARVIS_API_OK")
+        return sendGemini(
+            model.trim(), apiKey.trim(), emptyList(),
+            "Reply with exactly: JARVIS_API_OK",
+            buildSystemInstruction(null), null, 16
         )
     }
 
