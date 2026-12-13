@@ -147,7 +147,22 @@ class ChatRepository {
             connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             val code = connection.responseCode
             if (code !in 200..299) {
-                throw IllegalStateException("${providerName(url)} request failed (HTTP $code). Check your API key, model ID, quota and network connection.")
+                val errorBody = runCatching {
+                    connection.errorStream?.use { input ->
+                        val output = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(1024)
+                        while (output.size() < MAX_ERROR_BODY_BYTES) {
+                            val count = input.read(buffer, 0, minOf(buffer.size, MAX_ERROR_BODY_BYTES - output.size()))
+                            if (count < 0) break
+                            if (count > 0) output.write(buffer, 0, count)
+                        }
+                        String(output.toByteArray(), Charsets.UTF_8)
+                    }.orEmpty()
+                }.getOrDefault("")
+                val requestId = sequenceOf("x-goog-request-id", "x-request-id", "cf-ray")
+                    .mapNotNull { connection.getHeaderField(it)?.takeIf(String::isNotBlank) }
+                    .firstOrNull()
+                throw ProviderHttpException.from(providerName(url), code, errorBody, requestId)
             }
             val bytes = connection.inputStream.use { input ->
                 val output = java.io.ByteArrayOutputStream()
@@ -176,5 +191,6 @@ class ChatRepository {
         const val MAX_HISTORY_MESSAGES = 12
         const val MAX_RESPONSE_CHARS = 24_000
         const val MAX_RESPONSE_BYTES = 2 * 1024 * 1024
+        const val MAX_ERROR_BODY_BYTES = 8 * 1024
     }
 }
