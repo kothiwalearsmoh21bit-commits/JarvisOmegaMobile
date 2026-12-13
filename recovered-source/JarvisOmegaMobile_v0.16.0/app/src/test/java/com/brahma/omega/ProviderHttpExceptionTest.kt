@@ -47,7 +47,7 @@ class ProviderHttpExceptionTest {
         val error = ProviderHttpException.from(
             "Gemini",
             400,
-            org.json.JSONObject().put("error", org.json.JSONObject().put("message", longMessage)).toString(),
+            """{"error":{"message":"$longMessage"}}""",
             null
         )
         assertTrue(error.message.orEmpty().length <= 1000)
