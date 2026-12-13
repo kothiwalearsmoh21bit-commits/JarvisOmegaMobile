@@ -1,0 +1,29 @@
+JARVIS Ω MOBILE — v0.16.0
+========================
+
+Release focus: reproducible Android verification and build pipeline.
+
+Changes
+- Replaced the stale Brahma Omega 0.8.0 GitHub Actions workflow with a JARVIS Ω Mobile CI workflow.
+- CI runs the cumulative Python source-contract regression suite.
+- CI runs Gradle Android unit tests, which also exercises Kotlin compilation.
+- CI builds a debug APK and uploads it as a short-retention workflow artifact.
+- CI uses JDK 17, Android API 35/build-tools 35.0.0 and Gradle 8.9, matching project configuration.
+- CI permissions are read-only for repository contents.
+- Version advanced to 0.16.0 / versionCode 17; applicationId remains com.brahma.omega.
+
+Preserved capabilities
+- The Legacy encrypted SharedPreferences archive remains preserved and authoritative; the Room store remains a non-destructive shadow/migration path.
+- Encrypted chat history and keystore-backed provider credentials.
+- Owner-approved fixed capability registry and whitebox evolution controls.
+- Push-to-talk voice, foreground camera capture, and explicit-consent gallery/camera vision uploads.
+- Local attachment preview and removal.
+
+Safety boundaries
+- No background microphone, camera or screen capture.
+- No arbitrary model-generated Android actions or dynamic code loading.
+- Provider transmission still requires explicit owner confirmation for images.
+- No mandatory paid provider or API key is bundled.
+
+Important: the CI workflow is authored but has NOT been executed from this environment.
+A successful remote CI run is required before treating an APK as built or device-ready.
