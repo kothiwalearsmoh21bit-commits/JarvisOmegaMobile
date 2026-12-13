@@ -345,7 +345,8 @@ class MainActivity : ComponentActivity() {
         }
     }
     if (showSettings) SettingsDialog(
-        state.provider, state.model, state.hasKey,
+        state.provider, state.model, state.hasKey, state.providerTestBusy, state.providerTestResult,
+        onTest = vm::testGeminiConnection,
         onSave = { p, m, k -> vm.configure(p, m, k); showSettings = false },
         onClear = { vm.clearKey() },
         onClearHistory = { showSettings = false; showClearHistoryConfirm = true },
@@ -396,7 +397,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@Composable private fun SettingsDialog(providerNow: String, modelNow: String, hasKey: Boolean, onSave: (String, String, String) -> Unit, onClear: () -> Unit, onClearHistory: () -> Unit, onDismiss: () -> Unit) {
+@Composable private fun SettingsDialog(providerNow: String, modelNow: String, hasKey: Boolean, testBusy: Boolean, testResult: String?, onTest: (String, String) -> Unit, onSave: (String, String, String) -> Unit, onClear: () -> Unit, onClearHistory: () -> Unit, onDismiss: () -> Unit) {
     var provider by remember { mutableStateOf(providerNow) }
     var model by remember { mutableStateOf(modelNow) }
     var key by remember { mutableStateOf("") }
@@ -411,6 +412,20 @@ class MainActivity : ComponentActivity() {
                 }
                 OutlinedTextField(value = model, onValueChange = { model = it }, label = { Text("Model ID") }, singleLine = true)
                 OutlinedTextField(value = key, onValueChange = { key = it }, label = { Text(if (hasKey) "New API key (leave blank to keep current)" else "API key") }, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), singleLine = true)
+                if (provider == "Gemini") {
+                    OutlinedButton(
+                        onClick = { onTest(model.trim(), key) },
+                        enabled = !testBusy && model.isNotBlank() && (key.isNotBlank() || hasKey),
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(if (testBusy) "Testing Gemini API…" else "Test Gemini API") }
+                    testResult?.let { result ->
+                        Text(
+                            result,
+                            color = if (result.startsWith("Connection successful")) Mint else Color(0xFFFFC66D),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
                 if (hasKey) TextButton(onClick = onClear) { Text("Delete saved API key") }
                 TextButton(onClick = onClearHistory) { Text("Delete saved chat history") }
                 Text("API usage may incur provider charges. Check your provider's pricing and privacy terms.", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
