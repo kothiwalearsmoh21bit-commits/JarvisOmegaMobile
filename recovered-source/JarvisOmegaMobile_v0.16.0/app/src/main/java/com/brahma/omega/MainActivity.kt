@@ -406,7 +406,7 @@ class MainActivity : ComponentActivity() {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Provider credentials and local chat history are encrypted with separate Android Keystore keys. Messages and any images you explicitly approve are sent to your selected provider.", style = MaterialTheme.typography.bodySmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = provider == "Gemini", onClick = { provider = "Gemini"; model = "gemini-2.5-flash" }, label = { Text("Gemini") })
+                    FilterChip(selected = provider == "Gemini", onClick = { provider = "Gemini"; model = "gemini-3.5-flash-lite" }, label = { Text("Gemini") })
                     FilterChip(selected = provider == "OpenRouter", onClick = { provider = "OpenRouter"; model = "openai/gpt-4o-mini" }, label = { Text("OpenRouter") })
                 }
                 OutlinedTextField(value = model, onValueChange = { model = it }, label = { Text("Model ID") }, singleLine = true)
